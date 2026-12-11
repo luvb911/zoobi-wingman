@@ -203,3 +203,33 @@ the usage meter moves exactly as before.
 
 `POST /functions/v1/generate` still accepts `feature: 'pickup'`, but the app no
 longer calls it for that — it is only a fallback for an older bundle.
+
+## OpenAI key: present, but the account has no credits
+
+A project key was supplied and it authenticates — `GET /v1/models` returns 200.
+Every completion, however, fails:
+
+```
+429 insufficient_quota
+"You have no credits remaining. Add credits to continue using the API."
+```
+
+Probed against `gpt-5.4-mini`, `gpt-5.4-nano`, `gpt-5.2`, `gpt-4.1-mini` and
+`gpt-4o-mini`: identical 429 on all five, so this is billing, not the model or
+the request shape.
+
+The key is stored as the `OPENAI_API_KEY` secret and **nothing uses it**. ZOOBI
+generates on Gemini (`gemini-3.5-flash-lite`), which is live and working.
+
+To switch provider once credits exist:
+
+1. Add credits at `https://platform.openai.com/settings/organization/billing`.
+2. Set `AI_API_KEY` to the same project key and `AI_PROVIDER=openai_compatible`,
+   and point `AI_TEXT_MODEL` / `AI_VISION_MODEL` at the chosen model.
+3. Redeploy `generate` with an OpenAI-compatible branch — `_shared/ai.ts` already
+   has one, but the deployed single-file build is Gemini-only, so this is a
+   deploy, not a settings toggle.
+4. Verify with `GET /functions/v1/generate` (it reports the model) and one real
+   screenshot generation.
+
+Do not commit the key, and rotate it if it has been pasted into a chat.
