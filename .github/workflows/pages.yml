@@ -1,8 +1,10 @@
 name: Deploy site to GitHub Pages
 
 # Builds the SPA and publishes it to GitHub Pages on every push to main.
-# Supabase values come from repository *variables* (they are public by design:
-# the anon key is shipped to every browser anyway). Never put a service key here.
+#
+# The Supabase URL and *anon* key below are public by design — they are compiled
+# into the bundle that every browser downloads. A repository variable overrides
+# them if you ever move projects. Never put a service-role key here.
 
 on:
   push:
@@ -32,8 +34,8 @@ jobs:
       - name: Build
         run: npm --prefix web run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://lmwhthrhsqsbrbpgmfxr.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxtd2h0aHJoc3FzYnJicGdtZnhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODA5NzIsImV4cCI6MjExMjU1Njk3Mn0.UZJUrs4DZJzW4WhzU_Xb4EbaCyQiAXPT1mojmz06K3o' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
