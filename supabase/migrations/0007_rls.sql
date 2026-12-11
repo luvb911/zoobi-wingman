@@ -87,3 +87,8 @@ grant execute on function public.current_plan() to authenticated;
 grant execute on function public.reserve_generation(public.generation_feature, text) to authenticated;
 grant execute on function public.finalize_generation(text, text, public.chat_language, public.texting_vibe[], text) to authenticated;
 grant execute on function public.is_admin() to authenticated;
+
+-- The service role (edge functions) is the only caller allowed to grant Premium.
+grant execute on function public.activate_subscription(uuid, text, text, text, numeric, integer, text, jsonb) to service_role;
+grant execute on function public.record_failed_payment(uuid, text, text, text, numeric, jsonb) to service_role;
+grant usage on schema public to service_role;

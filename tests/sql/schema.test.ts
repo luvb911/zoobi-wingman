@@ -146,6 +146,26 @@ describe('quota', () => {
     expect(subs.rows[0].count).toBe('1')
   })
 
+  it('lets the service role, and only the service role, grant Premium', async () => {
+    const { db } = await makeDb()
+    await signUp(db, uid.alice, 'alice@example.com')
+
+    // A signed-in browser cannot call the money function at all.
+    await asUser(db, uid.alice)
+    await expect(
+      db.query(`select public.activate_subscription($1, 'khalti', 'self-grant', 'premium_monthly', 1, 30)`, [uid.alice]),
+    ).rejects.toThrow()
+
+    // The service role can.
+    await asService(db)
+    await db.exec('set role service_role')
+    const r = await db.query<{ activate_subscription: any }>(
+      `select public.activate_subscription($1, 'khalti', 'svc-grant', 'premium_monthly', 249, 30)`,
+      [uid.alice],
+    )
+    expect(r.rows[0].activate_subscription.result).toBe('activated')
+  })
+
   it('expires premium when the paid period ends', async () => {
     const { db } = await makeDb()
     await signUp(db, uid.alice, 'alice@example.com')
