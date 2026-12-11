@@ -141,3 +141,30 @@ How the gate behaves:
 - The gate is a second door, not the lock. Authority is the admin role + RLS:
   every `admin_*` function re-checks `is_admin()`, so a non-admin who skips the
   gate still cannot read or change anything.
+
+## Why every function runs with `verify_jwt: false`
+
+Supabase's edge gateway rejects a bad or expired JWT **before** the function runs,
+and that rejection carries no CORS headers. From Safari that is invisible: the
+browser reports `Load failed` instead of `401 Please sign in again`, and nothing
+reaches `system_events`, so the server looks healthy while the user is stuck.
+
+So the gateway check is off and each function authenticates inside itself with
+`auth.getUser()` (or the `Authorization` header it already reads). Same security
+model — the anon key alone still proves nothing — but every refusal is now a
+normal JSON response with CORS headers, which the app can display:
+
+```bash
+curl -s https://lmwhthrhsqsbrbpgmfxr.supabase.co/functions/v1/generate | jq
+# {"ok":true,"fn":"generate","ai_configured":true,"text_model":"gemini-3.5-flash-lite", ...}
+```
+
+`generate` also answers `GET` with that probe, so a deployment can be checked in
+one request without spending a generation.
+
+### `supabase/functions/generate/standalone.ts`
+
+`index.ts` imports from `_shared/`, so it can only be deployed with the Supabase
+CLI. Until that is set up, the live `generate` is this single-file build of the
+same logic (Gemini only, no provider switch). If you deploy with the CLI, deploy
+`index.ts` and delete this file — do not let the two drift.
