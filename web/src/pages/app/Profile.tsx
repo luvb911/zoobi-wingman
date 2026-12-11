@@ -7,6 +7,7 @@ import { Badge, Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input, Label } from '../../components/ui/Field'
 import { Spinner } from '../../components/ui/Spinner'
+import { CouponRedeem } from '../../components/CouponRedeem'
 
 export function Profile() {
   const { profile, session, plan, usage, refresh, signOut } = useApp()
@@ -81,7 +82,15 @@ export function Profile() {
             Unlock Premium
           </Button>
         </Link>
-      ) : null}
+      ) : (
+        <Link to="/app/upgrade">
+          <Button full size="lg" variant="outline">
+            Extend Premium
+          </Button>
+        </Link>
+      )}
+
+      <CouponRedeem compact />
 
       <Button variant="ghost" full onClick={() => void signOut()}>
         Log out

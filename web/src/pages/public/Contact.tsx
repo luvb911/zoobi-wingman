@@ -4,6 +4,7 @@ import { PublicFooter } from '../../components/PublicFooter'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Input, Label, Textarea } from '../../components/ui/Field'
+import { WHATSAPP_DISPLAY, whatsappLink } from '../../lib/copy'
 
 const SUPPORT_EMAIL = 'support@zoobi.app'
 
@@ -23,6 +24,25 @@ export function Contact() {
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <Card className="border-punch/30 bg-punch/5">
+            <h2 className="display text-lg text-white">WhatsApp us</h2>
+            <p className="mt-2 text-sm text-mist">
+              Fastest for Premium. Message <span className="text-white">{WHATSAPP_DISPLAY}</span> — we share the plan,
+              you pay, we send a one-use coupon code back.
+            </p>
+            <a
+              href={whatsappLink('Hi ZOOBI! I need help with Premium.')}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-4 block"
+            >
+              <Button full>Open WhatsApp</Button>
+            </a>
+            <p className="mt-2 text-xs text-mist/70">
+              Same human as the email below. Payments and coupon codes are handled here.
+            </p>
+          </Card>
+
           <Card>
             <h2 className="display text-lg text-white">Email us</h2>
             <p className="mt-2 text-sm text-mist">
@@ -50,8 +70,8 @@ export function Contact() {
             <h2 className="display text-lg text-white">Common fixes</h2>
             <ul className="mt-3 space-y-3 text-sm text-mist">
               <li>
-                <span className="text-white">Paid but still free?</span> Open Upgrade and tap “I already paid”. It checks
-                with Khalti/eSewa and activates on the server.
+                <span className="text-white">Paid but still free?</span> Open Upgrade, paste the coupon code we sent you,
+                and tap Redeem. Premium turns on immediately.
               </li>
               <li>
                 <span className="text-white">Screenshot not reading?</span> Crop to just the conversation bubbles and try

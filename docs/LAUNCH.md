@@ -45,9 +45,12 @@ redirect allow-list cover the Vercel domain plus localhost.
    "AI is not configured yet" error. Set it with:
    `supabase secrets set AI_API_KEY=...` (or the dashboard → Edge Functions → Secrets),
    then `generate` works with no redeploy of the frontend.
-2. **Payments.** Khalti/eSewa merchant credentials are not set. Both payment
-   functions return `not_configured` (HTTP 503) and the UI says so. Pricing is
-   still marked `is_draft: true` in `app_settings`.
+2. **Payments are coupon-based, on purpose.** Premium is sold by hand over
+   WhatsApp at **+977 981-544-8231**: the buyer pays, an admin generates a
+   one-use coupon in `/admin`, and the buyer redeems it in the app. One coupon =
+   one period, no auto-renew, no stored payment method. The Khalti/eSewa
+   functions remain deployed but unused and return `not_configured` (503); the
+   UI never offers them. Pricing is still `is_draft: true` in `app_settings`.
 3. **Admin account.** After signing up, make yourself an admin:
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
@@ -66,3 +69,24 @@ curl -sI https://zoobi-wingman.vercel.app/pricing          # 200, SPA fallback
 
 Then, signed in: one screenshot generation, one pickup line, and one screenshot
 of a *non-chat* image (it must refuse rather than invent a conversation).
+
+## Coupons (the only way Premium is granted by hand)
+
+Migration `0010_coupons.sql` adds `coupons` and `coupon_redemptions` plus five
+functions. Nothing here is reachable without the right role:
+
+| Function | Who | What it does |
+|---|---|---|
+| `admin_create_coupons(days, count, note, max_uses, cost_npr, expires_at)` | admin | Generates `ZOOBI-XXXXX-XXXXX` codes (hex only, so no O/0 or I/1 to mistype over WhatsApp) |
+| `admin_list_coupons(limit)` | admin | Every code with how many times it was used and by which email |
+| `admin_revoke_coupon(code)` | admin | Kills a code that was refunded or sent to the wrong person |
+| `redeem_coupon(code)` | signed-in user | Grants one period, stacks on existing time, writes a zero-amount `payment_records` row + `system_events` entry |
+| `my_entitlement()` | signed-in user | `{plan, period_end, provider}` for the UI |
+
+Flow: buyer messages WhatsApp → admin takes payment → `/admin` → **Generate
+coupon** (days, price, note) → send the code → buyer opens **Upgrade**, pastes it,
+Premium is on. `used_count >= max_uses` and `unique (coupon_id, user_id)` mean a
+code cannot be reused, and `revoked` is a one-way switch.
+
+Refund path: revoke the unused code. If the code was already redeemed, correct it
+with `admin_set_plan`/a manual period change — redeeming never deletes time.

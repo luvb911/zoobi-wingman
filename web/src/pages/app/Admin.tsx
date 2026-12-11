@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { callFunction } from '../../lib/api'
+import { supabase } from '../../lib/supabase'
 import { useApp } from '../../lib/useAuth'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
-import { Textarea } from '../../components/ui/Field'
+import { Input, Label, Textarea } from '../../components/ui/Field'
 
 interface Stats {
   users_total: number
@@ -44,6 +45,20 @@ interface EventRow {
 
 const SETTING_KEYS = ['limits', 'pricing', 'languages', 'ai', 'features'] as const
 
+interface CouponRow {
+  code: string
+  days: number
+  cost_npr: number
+  max_uses: number
+  used_count: number
+  note: string | null
+  expires_at: string | null
+  revoked: boolean
+  created_at: string
+  redeemed_by: string | null
+  redeemed_at: string | null
+}
+
 export function Admin() {
   const { isAdmin, loading } = useApp()
   const [stats, setStats] = useState<Stats | null>(null)
@@ -54,6 +69,13 @@ export function Admin() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [coupons, setCoupons] = useState<CouponRow[]>([])
+  const [couponDays, setCouponDays] = useState('30')
+  const [couponCount, setCouponCount] = useState('1')
+  const [couponCost, setCouponCost] = useState('249')
+  const [couponNote, setCouponNote] = useState('')
+  const [freshCodes, setFreshCodes] = useState<string[]>([])
+  const [couponBusy, setCouponBusy] = useState(false)
 
   const load = useCallback(async () => {
     setError(null)
@@ -79,6 +101,60 @@ export function Admin() {
   useEffect(() => {
     if (!loading && isAdmin) void load()
   }, [loading, isAdmin, load])
+
+  const loadCoupons = useCallback(async () => {
+    if (!supabase) return
+    const { data, error: rpcError } = await supabase.rpc('admin_list_coupons', { p_limit: 60 })
+    if (rpcError) setError(rpcError.message)
+    else setCoupons((data ?? []) as CouponRow[])
+  }, [])
+
+  useEffect(() => {
+    if (!loading && isAdmin) void loadCoupons()
+  }, [loading, isAdmin, loadCoupons])
+
+  async function createCoupons() {
+    if (!supabase) return
+    setCouponBusy(true)
+    setError(null)
+    setNotice(null)
+    setFreshCodes([])
+    try {
+      const { data, error: rpcError } = await supabase.rpc('admin_create_coupons', {
+        p_days: Number(couponDays) || 30,
+        p_count: Number(couponCount) || 1,
+        p_note: couponNote.trim() || null,
+        p_max_uses: 1,
+        p_cost_npr: Number(couponCost) || 0,
+        p_expires_at: null,
+      })
+      if (rpcError) throw rpcError
+      const codes = ((data ?? []) as { code: string }[]).map((row) => row.code)
+      setFreshCodes(codes)
+      setNotice(codes.length === 1 ? 'Coupon ready to send.' : `${codes.length} coupons ready to send.`)
+      await loadCoupons()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setCouponBusy(false)
+    }
+  }
+
+  async function revokeCoupon(code: string) {
+    if (!supabase) return
+    setCouponBusy(true)
+    setError(null)
+    try {
+      const { error: rpcError } = await supabase.rpc('admin_revoke_coupon', { p_code: code })
+      if (rpcError) throw rpcError
+      setNotice(`${code} revoked.`)
+      await loadCoupons()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setCouponBusy(false)
+    }
+  }
 
   async function saveSetting(key: string) {
     setBusy(key)
@@ -175,6 +251,107 @@ export function Admin() {
                   <td className="py-1.5 pr-3">{user.plan}</td>
                   <td className="py-1.5 pr-3">{user.generations}</td>
                   <td className="py-1.5">{new Date(user.created_at).toLocaleDateString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card className="border-punch/25">
+        <p className="text-sm text-white">Coupons (WhatsApp payments)</p>
+        <p className="mt-1 text-xs text-mist">
+          Sell a period over WhatsApp, then generate a code and send it. One coupon = one period, one use, no
+          auto-renew.
+        </p>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-4">
+          <div>
+            <Label>Days</Label>
+            <Input value={couponDays} onChange={(e) => setCouponDays(e.target.value)} inputMode="numeric" />
+          </div>
+          <div>
+            <Label>How many</Label>
+            <Input value={couponCount} onChange={(e) => setCouponCount(e.target.value)} inputMode="numeric" />
+          </div>
+          <div>
+            <Label>Price NPR</Label>
+            <Input value={couponCost} onChange={(e) => setCouponCost(e.target.value)} inputMode="numeric" />
+          </div>
+          <div>
+            <Label>Note</Label>
+            <Input value={couponNote} onChange={(e) => setCouponNote(e.target.value)} placeholder="Who paid / txn" />
+          </div>
+        </div>
+
+        <Button className="mt-3" disabled={couponBusy} onClick={() => void createCoupons()}>
+          {couponBusy ? <Spinner /> : 'Generate coupon'}
+        </Button>
+
+        {freshCodes.length ? (
+          <div className="mt-3 rounded-2xl border border-punch/30 bg-punch/5 p-3">
+            <p className="text-xs text-mist">Send this over WhatsApp:</p>
+            {freshCodes.map((code) => (
+              <p key={code} className="mt-1 font-mono text-sm tracking-wider text-white">
+                {code}
+              </p>
+            ))}
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={() => void navigator.clipboard?.writeText(freshCodes.join('\n'))}
+            >
+              Copy
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="text-mist">
+              <tr>
+                <th className="py-1 pr-3">Code</th>
+                <th className="py-1 pr-3">Days</th>
+                <th className="py-1 pr-3">Used</th>
+                <th className="py-1 pr-3">Redeemed by</th>
+                <th className="py-1 pr-3">Created</th>
+                <th className="py-1" />
+              </tr>
+            </thead>
+            <tbody className="text-white">
+              {coupons.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-2 text-mist">
+                    No coupons yet.
+                  </td>
+                </tr>
+              ) : null}
+              {coupons.map((coupon) => (
+                <tr key={coupon.code} className="border-t border-line/60">
+                  <td className="py-1.5 pr-3 font-mono">{coupon.code}</td>
+                  <td className="py-1.5 pr-3">{coupon.days}</td>
+                  <td className="py-1.5 pr-3">
+                    {coupon.used_count}/{coupon.max_uses}
+                  </td>
+                  <td className="py-1.5 pr-3">{coupon.redeemed_by ?? '—'}</td>
+                  <td className="py-1.5 pr-3">{new Date(coupon.created_at).toLocaleDateString()}</td>
+                  <td className="py-1.5">
+                    {coupon.revoked ? (
+                      <span className="text-mist">revoked</span>
+                    ) : coupon.used_count >= coupon.max_uses ? (
+                      <span className="text-mist">spent</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="text-red-300 underline"
+                        disabled={couponBusy}
+                        onClick={() => void revokeCoupon(coupon.code)}
+                      >
+                        revoke
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -35,8 +35,9 @@ export function Privacy() {
 
       <h2>Payments</h2>
       <p>
-        Payments are handled by Khalti or eSewa. Your payment instrument details are entered on the provider's page, not
-        on ours. We store only the transaction reference, amount and status.
+        Premium is sold over WhatsApp. We never see or store your card, wallet or bank details — payment happens between
+        you and your own wallet or bank app, and we only record the transaction reference, the amount and the coupon
+        code that unlocked your period.
       </p>
 
       <h2>Your controls</h2>

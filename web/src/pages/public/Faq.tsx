@@ -23,8 +23,8 @@ const QA = [
     a: 'Prices are in NPR and shown on the Pricing page. They are set for Nepal and can be changed in the admin panel.',
   },
   {
-    q: 'Can I pay with Khalti or eSewa?',
-    a: 'Yes, when merchant credentials are configured. Premium activates only after the provider confirms the payment on our server.',
+    q: 'How do I pay for Premium?',
+    a: 'Message us on WhatsApp at +977 981-544-8231, pay for the plan you want, and we send a one-use coupon code. Redeem it in Upgrade and Premium turns on immediately. One coupon = one period, no auto-renew.',
   },
   {
     q: 'Is there a free trial?',

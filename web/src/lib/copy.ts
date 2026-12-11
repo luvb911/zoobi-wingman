@@ -33,6 +33,25 @@ export const COPY = {
   },
 } as const
 
+/**
+ * Premium is sold by hand over WhatsApp, not by a card rail. The buyer pays,
+ * gets a one-use coupon, and redeems it in the app. One coupon = one period,
+ * no auto-renew, so nobody is ever silently charged again.
+ */
+export const WHATSAPP_NUMBER = '9779815448231'
+export const WHATSAPP_DISPLAY = '+977 981-544-8231'
+
+export function whatsappLink(message: string): string {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+export const COUPON_COPY = {
+  title: 'Paid on WhatsApp? Put your code here.',
+  hint: 'One coupon = one Premium period. No card, no auto-renew.',
+  button: 'Redeem coupon',
+  placeholder: 'ZOOBI-XXXXX-XXXXX',
+} as const
+
 export const VIBE_META = [
   { id: 'roast', label: 'Roast', emoji: '😈' },
   { id: 'funny', label: 'Funny', emoji: '💀' },

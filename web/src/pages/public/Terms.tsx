@@ -36,9 +36,10 @@ export function Terms() {
 
       <h2>5. Subscriptions and payments</h2>
       <ul>
-        <li>Premium is sold in NPR through Khalti or eSewa.</li>
-        <li>Nepali wallet providers do not reliably support automatic recurring charges. Premium is therefore sold as a verified one-time period, shown at checkout. You renew manually when it ends.</li>
-        <li>Premium activates only after server-side verification with the payment provider. A success screen alone does not activate anything.</li>
+        <li>Premium is sold in NPR over WhatsApp at +977 981-544-8231.</li>
+        <li>After payment we issue a single-use coupon code. Redeeming it is what activates Premium; keep the code private, since anyone who has it can use it.</li>
+        <li>Premium is a one-time period, never a recurring subscription. There is no auto-renew and no stored payment method, so nothing is ever charged again unless you buy another coupon.</li>
+        <li>Premium activates in the app when a valid coupon is redeemed. Screenshots of a payment confirmation do not activate anything.</li>
         <li>If a payment fails or is reversed, Premium may be removed for the affected period.</li>
       </ul>
 

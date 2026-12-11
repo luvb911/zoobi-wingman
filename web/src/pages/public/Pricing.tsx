@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Badge, Card } from '../../components/ui/Card'
 import { usePricing } from '../../lib/usePricing'
 import { formatNpr } from '../../lib/utils'
+import { WHATSAPP_DISPLAY, whatsappLink } from '../../lib/copy'
 
 const FREE = ['3 screenshot analyses a day', '10 pickup lines a day', 'All five vibes', 'All three languages', 'Basic reply generation']
 const PREMIUM = [
@@ -25,7 +26,8 @@ export function Pricing() {
       <div className="mx-auto max-w-5xl px-4 py-12">
         <h1 className="display text-4xl text-white">Pricing</h1>
         <p className="mt-3 max-w-2xl text-mist">
-          Priced for Nepal, in NPR. Pay with Khalti or eSewa. Cancel whenever, no drama.
+          Priced for Nepal, in NPR. Pay over WhatsApp, get a one-use coupon, redeem it in the app. One payment, no
+          auto-renew, no drama.
         </p>
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -82,11 +84,21 @@ export function Pricing() {
         <Card className="mt-8">
           <h2 className="display text-lg text-white">How payments work here</h2>
           <ul className="mt-3 space-y-2 text-sm text-mist">
-            <li>· You pay in NPR through Khalti or eSewa. No card details touch ZOOBI.</li>
-            <li>· Premium turns on only after the provider itself confirms the payment on our server.</li>
-            <li>· Nepali wallets don't reliably support auto-renew, so Premium is a verified one-time period. You renew when it ends, and we remind you first.</li>
-            <li>· Payment problems? Support fixes it manually, no questions.</li>
+            <li>· You message us on WhatsApp at {WHATSAPP_DISPLAY} and pick a plan.</li>
+            <li>· You pay once, in NPR, however suits you. No card details ever touch ZOOBI.</li>
+            <li>· We send back a one-use coupon code (it looks like ZOOBI-AB12C-DE34F).</li>
+            <li>· You redeem that code inside the app and Premium turns on immediately.</li>
+            <li>· One coupon = one Premium period. No auto-renew, so nothing is charged again unless you buy again.</li>
+            <li>· Something wrong with a payment? WhatsApp us — a human fixes it.</li>
           </ul>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={whatsappLink('Hi ZOOBI! I want to buy Premium. Please send me the plans and how to pay.')} target="_blank" rel="noreferrer">
+              <Button variant="solid" size="md">Chat on WhatsApp</Button>
+            </a>
+            <Link to="/contact">
+              <Button variant="outline" size="md">Other questions</Button>
+            </Link>
+          </div>
         </Card>
 
         <div className="mt-8 flex flex-wrap gap-3">
