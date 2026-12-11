@@ -193,8 +193,13 @@ the usage meter moves exactly as before.
   on conflict (language, category, line) do nothing;
   ```
   Set `is_active = false` to retire a line without deleting it.
-- Seeded with 84 lines: 36 Nepanglish, 24 Hindi-English, 24 Maithili-English,
+- Seeded with 121 lines: 48 Nepanglish, 37 Maithili-English, 36 Hindi-English,
   six categories each.
+- Write for specifics, not compliments. "Your smile beats coffee" is the cheap
+  template feel we are avoiding; "typing dekhda mero heart beat 120, doctor lai
+  bhanchu ki narakhnu" is the register that works. Concrete details (data packs,
+  typing indicators, momo orders, story replies, the third draft of a message
+  nobody sent) read as a real person. Pure praise reads as a bot.
 
 `POST /functions/v1/generate` still accepts `feature: 'pickup'`, but the app no
 longer calls it for that — it is only a fallback for an older bundle.
