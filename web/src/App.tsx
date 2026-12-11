@@ -3,7 +3,7 @@ import { AppProvider, useApp } from './lib/useAuth'
 import { isConfigured } from './lib/supabase'
 import { ToastProvider } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { AdminSurface } from './components/AdminSurface'
+import { AdminHostEntry } from './components/AdminSurface'
 import { ADMIN_HOST, IS_ADMIN_HOST, IS_LOCAL_HOST, adminPanelUrl } from './lib/hosts'
 import { useTitle } from './lib/useTitle'
 import { ConfigBanner } from './components/ConfigBanner'
@@ -112,14 +112,8 @@ export default function App() {
           {IS_ADMIN_HOST ? null : <ConfigBanner />}
           {IS_ADMIN_HOST ? (
             <Routes>
-              <Route
-                path="*"
-                element={
-                  <Protected allowOnboarding>
-                    <AdminSurface />
-                  </Protected>
-                }
-              />
+              {/* No public routes on the admin host: one entry, its own sign-in. */}
+              <Route path="*" element={<AdminHostEntry />} />
             </Routes>
           ) : (
           <Routes>
