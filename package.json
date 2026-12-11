@@ -1,0 +1,17 @@
+{
+  "name": "zoobi-wingman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:web": "npm --prefix web run build"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
