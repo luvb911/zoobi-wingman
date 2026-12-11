@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>ZOOBI Admin</title>
+<link rel="icon" href="../brand/icon-64.png" />
+<style>
+  :root{--ink:#0B0B0D;--panel:#141417;--line:#26262B;--punch:#A855F7;--pink:#F9A8D4;--muted:#A1A1AA;--ok:#34D399;--bad:#FB7185}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#fff;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  a{color:var(--punch)}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line)}
+  .mark{font-weight:800;letter-spacing:.14em;font-size:15px;color:var(--punch)}
+  .sub{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  .spacer{flex:1}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+  .pill.ok{color:var(--ok);border-color:#134E3A}
+  .pill.bad{color:var(--bad);border-color:#4C1D24}
+  nav{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+  nav button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+  nav button.on{color:#fff;border-color:var(--punch);background:#1B1424}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi{background:#101013;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .kpi b{display:block;font-size:26px;line-height:1.2}
+  .kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+  tr:last-child td{border-bottom:0}
+  .scroll{overflow:auto}
+  input,select,textarea{background:#0E0E11;border:1px solid var(--line);color:#fff;border-radius:10px;padding:9px 11px;font:inherit;width:100%}
+  textarea{min-height:130px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  button.btn{background:var(--punch);color:#160B22;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+  button.btn:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:inherit;cursor:pointer}
+  button.ghost:hover{color:#fff;border-color:var(--punch)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted)}
+  .tiny{font-size:11px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1B1424;border:1px solid var(--punch);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  .gate{max-width:460px;margin:8vh auto}
+  h2{font-size:16px;margin:0 0 4px}
+  h3{font-size:13px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--muted)}
+  .tag.p{color:#E9D5FF;border-color:#4C2A6B;background:#1B1424}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="mark">ZOOBI</div>
+      <div class="sub">Admin console</div>
+    </div>
+    <div class="spacer"></div>
+    <span id="state" class="pill">not connected</span>
+    <button id="signout" class="ghost hidden">Sign out</button>
+  </header>
+
+  <div id="gate" class="gate card">
+    <h2>Connect this console</h2>
+    <p class="muted tiny">Paste your Supabase project URL and the <b>anon</b> key. Never the service role key: this page runs in a browser, and every action is authorised server-side by <code>is_admin()</code>.</p>
+    <label>Project URL</label>
+    <input id="url" placeholder="https://xxxx.supabase.co" autocomplete="off" />
+    <label>Anon key</label>
+    <input id="key" placeholder="eyJhbGciOi..." autocomplete="off" />
+    <div class="row" style="margin-top:14px">
+      <button id="savecfg" class="btn">Save and continue</button>
+      <span id="cfgerr" class="tiny" style="color:var(--bad)"></span>
+    </div>
+  </div>
+
+  <div id="login" class="gate card hidden">
+    <h2>Admin sign in</h2>
+    <p class="muted tiny">Only accounts with <code>profiles.role = 'admin'</code> get past this screen.</p>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username" />
+    <label>Password</label>
+    <input id="pass" type="password" autocomplete="current-password" />
+    <div class="row" style="margin-top:14px">
+      <button id="signin" class="btn">Sign in</button>
+      <span id="loginerr" class="tiny" style="color:var(--bad)"></span>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <nav id="tabs"></nav>
+    <div id="view"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const LS = 'zoobi_admin_cfg'
+const $ = (id) => document.getElementById(id)
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+const npr = (n) => 'NPR ' + Number(n || 0).toLocaleString('en-NP')
+const when = (d) => (d ? new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '·')
+
+let cfg = null
+let sb = null
+let tab = 'overview'
+let toastTimer = null
+
+function toast(msg, bad) {
+  const t = $('toast')
+  t.textContent = msg
+  t.style.borderColor = bad ? 'var(--bad)' : 'var(--punch)'
+  t.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600)
+}
+
+function setState(text, ok) {
+  const s = $('state')
+  s.textContent = text
+  s.className = 'pill ' + (ok ? 'ok' : 'bad')
+}
+
+async function rpc(name, args) {
+  const { data, error } = await sb.rpc(name, args || {})
+  if (error) throw new Error(error.message || error.code || 'request failed')
+  return data
+}
+
+/* ---------------------------------------------------------------- gates --- */
+
+function boot() {
+  try { cfg = JSON.parse(localStorage.getItem(LS) || 'null') } catch { cfg = null }
+  if (!cfg?.url || !cfg?.key) { $('gate').classList.remove('hidden'); return }
+  sb = createClient(cfg.url, cfg.key, { auth: { persistSession: true } })
+  sb.auth.getSession().then(({ data }) => {
+    if (data.session) enter() ; else showLogin()
+  })
+}
+
+function showLogin() {
+  $('gate').classList.add('hidden')
+  $('app').classList.add('hidden')
+  $('login').classList.remove('hidden')
+  setState('signed out', false)
+}
+
+async function enter() {
+  try {
+    await rpc('admin_stats')
+  } catch (e) {
+    $('login').classList.add('hidden')
+    $('app').classList.add('hidden')
+    $('gate').classList.remove('hidden')
+    $('cfgerr').textContent = /admin only|permission|42501/i.test(e.message)
+      ? 'That account is not an admin. Promote it with: update public.profiles set role = ''admin'' where email = ''you@example.com'';'
+      : e.message
+    await sb.auth.signOut()
+    setState('not authorised', false)
+    return
+  }
+  $('gate').classList.add('hidden')
+  $('login').classList.add('hidden')
+  $('app').classList.remove('hidden')
+  $('signout').classList.remove('hidden')
+  setState('connected', true)
+  renderTabs()
+  render()
+}
+
+/* ----------------------------------------------------------------- shell --- */
+
+const TABS = [
+  ['overview', 'Overview'],
+  ['users', 'Users'],
+  ['money', 'Money'],
+  ['usage', 'Usage'],
+  ['config', 'Plans & limits'],
+  ['errors', 'Errors'],
+]
+
+function renderTabs() {
+  $('tabs').innerHTML = TABS.map(([id, label]) =>
+    `<button data-tab="${id}" class="${tab === id ? 'on' : ''}">${label}</button>`).join('')
+  $('tabs').querySelectorAll('button').forEach((b) =>
+    b.addEventListener('click', () => { tab = b.dataset.tab; renderTabs(); render() }))
+}
+
+async function render() {
+  const v = $('view')
+  v.innerHTML = '<div class="card muted">Loading…</div>'
+  try {
+    if (tab === 'overview') await renderOverview(v)
+    else if (tab === 'users') await renderUsers(v)
+    else if (tab === 'money') await renderMoney(v)
+    else if (tab === 'usage') await renderUsage(v)
+    else if (tab === 'config') await renderConfig(v)
+    else await renderErrors(v)
+  } catch (e) {
+    v.innerHTML = `<div class="card" style="border-color:var(--bad)"><b>Could not load.</b><div class="muted tiny">${esc(e.message)}</div></div>`
+  }
+}
+
+async function renderOverview(v) {
+  const [s, recent] = await Promise.all([
+    rpc('admin_stats'),
+    rpc('admin_list_users', { p_query: null, p_limit: 6 }),
+  ])
+  const kpis = [
+    ['Users', s.users_total], ['Premium', s.users_premium], ['Free', s.users_free],
+    ['New in 7 days', s.signups_7d], ['Generations today', s.generations_today],
+    ['Paid volume', npr(s.revenue_npr_paid)], ['Errors 24h', s.errors_24h],
+  ]
+  v.innerHTML = `<div class="card"><div class="kpis">${kpis.map(([k, val]) =>
+    `<div class="kpi"><span>${k}</span><b>${esc(val ?? 0)}</b></div>`).join('')}</div></div>
+  <div class="card"><h2>Recent signups</h2><div class="scroll"><table><thead><tr>
+    <th>Email</th><th>Plan</th><th>Joined</th></tr></thead><tbody>
+    ${(recent || []).map((u) => `<tr><td>${esc(u.email)}</td>
+      <td><span class="tag ${u.plan === 'premium' ? 'p' : ''}">${esc(u.plan || 'free')}</span></td>
+      <td class="muted tiny">${when(u.created_at)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">No users yet.</td></tr>'}
+  </tbody></table></div></div>`
+}
+
+async function renderUsers(v) {
+  const q = sessionStorage.getItem('zoobi_admin_q') || ''
+  const rows = await rpc('admin_list_users', { p_query: q || null, p_limit: 100 })
+  v.innerHTML = `<div class="card">
+    <div class="row"><input id="q" placeholder="Search email or name" value="${esc(q)}" style="max-width:280px" />
+    <button class="ghost" id="doq">Search</button>
+    <span class="muted tiny">${rows.length} shown</span></div>
+    <div class="scroll" style="margin-top:14px"><table><thead><tr>
+      <th>Email</th><th>Plan</th><th>Renews</th><th>Today</th><th>Total</th><th>Role</th><th></th>
+    </tr></thead><tbody>
+    ${rows.map((u) => `<tr>
+      <td>${esc(u.email)}<div class="muted tiny">${esc(u.display_name || '')}</div></td>
+      <td><span class="tag ${u.plan === 'premium' ? 'p' : ''}">${esc(u.plan)}</span></td>
+      <td class="muted tiny">${u.period_end ? when(u.period_end) : '·'}</td>
+      <td>${esc(u.gens_today)}</td><td>${esc(u.gens_total)}</td>
+      <td><span class="tag">${esc(u.role)}</span></td>
+      <td class="row">
+        <select data-days="${esc(u.id)}" style="width:auto"><option value="30">30d</option><option value="90">90d</option><option value="365">365d</option></select>
+        <button class="ghost" data-comp="${esc(u.id)}">Comp</button>
+        <button class="ghost" data-role="${esc(u.id)}" data-current="${esc(u.role)}">${u.role === 'admin' ? 'Demote' : 'Make admin'}</button>
+      </td></tr>`).join('') || '<tr><td colspan="7" class="muted">Nobody matches.</td></tr>'}
+    </tbody></table></div></div>`
+
+  $('doq').onclick = () => { sessionStorage.setItem('zoobi_admin_q', $('q').value); render() }
+  $('q').onkeydown = (e) => { if (e.key === 'Enter') $('doq').click() }
+  v.querySelectorAll('[data-comp]').forEach((b) => b.onclick = async () => {
+    const days = Number(v.querySelector(`[data-days="${b.dataset.comp}"]`).value)
+    b.disabled = true
+    try { await rpc('admin_set_plan', { p_user: b.dataset.comp, p_days: days }); toast(`Premium added for ${days} days`); render() }
+    catch (e) { toast(e.message, true); b.disabled = false }
+  })
+  v.querySelectorAll('[data-role]').forEach((b) => b.onclick = async () => {
+    const next = b.dataset.current === 'admin' ? 'user' : 'admin'
+    if (!confirm(`Change this account to ${next}?`)) return
+    b.disabled = true
+    try { await rpc('admin_set_role', { p_user: b.dataset.role, p_role: next }); toast('Role updated'); render() }
+    catch (e) { toast(e.message, true); b.disabled = false }
+  })
+}
+
+async function renderMoney(v) {
+  const rows = await rpc('admin_payments', { p_limit: 100 })
+  const paid = rows.filter((r) => r.status === 'paid' && r.provider !== 'admin')
+  const total = paid.reduce((a, r) => a + Number(r.amount || 0), 0)
+  v.innerHTML = `<div class="card"><div class="kpis">
+      <div class="kpi"><span>Verified volume</span><b>${npr(total)}</b></div>
+      <div class="kpi"><span>Paid rows</span><b>${paid.length}</b></div>
+      <div class="kpi"><span>Comps</span><b>${rows.filter((r) => r.provider === 'admin').length}</b></div>
+    </div></div>
+    <div class="card"><h2>Payments</h2><div class="scroll"><table><thead><tr>
+      <th>When</th><th>User</th><th>Provider</th><th>Amount</th><th>Status</th><th>Transaction</th>
+    </tr></thead><tbody>
+    ${rows.map((r) => `<tr><td class="muted tiny">${when(r.created_at)}</td><td>${esc(r.email || r.user_id)}</td>
+      <td>${esc(r.provider)}</td><td>${npr(r.amount)}</td>
+      <td><span class="tag ${r.status === 'paid' ? 'p' : ''}">${esc(r.status)}</span></td>
+      <td class="muted tiny">${esc(r.transaction_id)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No payments yet.</td></tr>'}
+    </tbody></table></div></div>`
+}
+
+async function renderUsage(v) {
+  const rows = await rpc('admin_usage_daily', { p_days: 14 })
+  v.innerHTML = `<div class="card"><h2>Last 14 days</h2><div class="scroll"><table><thead><tr>
+    <th>Date</th><th>Feature</th><th>Generations</th><th>Users</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${esc(r.usage_date)}</td><td>${esc(r.feature)}</td>
+      <td>${esc(r.total)}</td><td>${esc(r.users)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No usage recorded.</td></tr>'}
+  </tbody></table></div></div>`
+}
+
+async function loadSetting(key) {
+  const { data, error } = await sb.from('app_settings').select('setting_value').eq('setting_key', key).maybeSingle()
+  if (error) throw new Error(error.message)
+  return data?.setting_value ?? null
+}
+
+async function renderConfig(v) {
+  const [pricing, limits, languages, ai] = await Promise.all([
+    loadSetting('pricing'), loadSetting('limits'), loadSetting('languages'), loadSetting('ai'),
+  ])
+  const plans = pricing?.plans || []
+  const lim = limits || { free: {}, premium: {} }
+  const features = ['screenshot', 'manual', 'pickup']
+
+  v.innerHTML = `<div class="card">
+      <h2>Plans and NPR pricing</h2>
+      <p class="muted tiny">These are the numbers checkout charges and the site displays. Editing here changes the live product immediately.</p>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr>
+        <th>Plan id</th><th>Label</th><th>Amount (NPR)</th><th>Days</th><th>Badge</th></tr></thead><tbody>
+        ${plans.map((p, i) => `<tr>
+          <td><input data-plan="${i}" data-f="id" value="${esc(p.id)}" /></td>
+          <td><input data-plan="${i}" data-f="label" value="${esc(p.label)}" /></td>
+          <td><input data-plan="${i}" data-f="amount_npr" type="number" min="1" value="${esc(p.amount_npr)}" /></td>
+          <td><input data-plan="${i}" data-f="days" type="number" min="1" value="${esc(p.days)}" /></td>
+          <td><input data-plan="${i}" data-f="badge" value="${esc(p.badge || '')}" /></td>
+        </tr>`).join('')}
+      </tbody></table></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="savepricing">Save pricing</button>
+        <button class="ghost" id="addplan">Add plan</button>
+        <span class="muted tiny">Currency: NPR · draft flag: ${pricing?.is_draft ? 'on (shown as draft on the site)' : 'off'}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Daily limits</h2>
+      <p class="muted tiny">0 means the feature is locked for that plan. Usage is enforced server-side, so these numbers are the real ceiling.</p>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr>
+        <th>Feature</th><th>Free</th><th>Premium</th></tr></thead><tbody>
+        ${features.map((f) => `<tr><td>${f}</td>
+          <td><input data-lim="free" data-f="${f}" type="number" min="0" value="${esc(lim.free?.[f] ?? 0)}" /></td>
+          <td><input data-lim="premium" data-f="${f}" type="number" min="0" value="${esc(lim.premium?.[f] ?? 0)}" /></td>
+        </tr>`).join('')}
+      </tbody></table></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="savelimits">Save limits</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Languages and AI models</h2>
+      <label>Enabled languages (JSON)</label>
+      <textarea id="langjson">${esc(JSON.stringify(languages ?? {}, null, 2))}</textarea>
+      <label>AI provider settings (JSON, no API key: the key lives in Supabase secrets)</label>
+      <textarea id="aijson">${esc(JSON.stringify(ai ?? {}, null, 2))}</textarea>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="savelang">Save languages</button>
+        <button class="btn" id="saveai">Save AI settings</button>
+      </div>
+    </div>`
+
+  $('savepricing').onclick = async () => {
+    const next = plans.map((p, i) => {
+      const read = (f) => v.querySelector(`[data-plan="${i}"][data-f="${f}"]`).value
+      return { ...p, id: read('id').trim(), label: read('label').trim(), amount_npr: Number(read('amount_npr')), days: Number(read('days')), badge: read('badge').trim() || undefined }
+    })
+    if (next.some((p) => !p.id || !p.label || !(p.amount_npr > 0) || !(p.days > 0))) return toast('Every plan needs an id, label, amount and days', true)
+    await save('pricing', { ...(pricing || {}), currency: 'NPR', plans: next })
+  }
+  $('addplan').onclick = async () => {
+    const id = prompt('New plan id (letters, numbers, underscore)')
+    if (!id) return
+    await save('pricing', { ...(pricing || {}), currency: 'NPR', plans: [...plans, { id, label: id, amount_npr: 100, days: 30 }] })
+  }
+  $('savelimits').onclick = async () => {
+    const out = { free: {}, premium: {} }
+    v.querySelectorAll('[data-lim]').forEach((i) => { out[i.dataset.lim][i.dataset.f] = Number(i.value || 0) })
+    await save('limits', out)
+  }
+  $('savelang').onclick = () => saveJson('languages', $('langjson').value)
+  $('saveai').onclick = () => saveJson('ai', $('aijson').value)
+}
+
+async function saveJson(key, raw) {
+  let parsed
+  try { parsed = JSON.parse(raw) } catch { return toast('That is not valid JSON', true) }
+  await save(key, parsed)
+}
+
+async function save(key, value) {
+  try { await rpc('admin_set_setting', { p_key: key, p_value: value }); toast(key + ' saved'); render() }
+  catch (e) { toast(e.message, true) }
+}
+
+async function renderErrors(v) {
+  const rows = await rpc('admin_recent_events', { p_limit: 60 })
+  v.innerHTML = `<div class="card"><h2>System errors</h2><div class="scroll"><table><thead><tr>
+    <th>When</th><th>Level</th><th>Source</th><th>Message</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td class="muted tiny">${when(r.created_at)}</td>
+      <td><span class="tag ${r.level === 'error' ? '' : 'p'}">${esc(r.level)}</span></td>
+      <td>${esc(r.source)}</td><td class="tiny">${esc(r.message)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing logged. Good.</td></tr>'}
+  </tbody></table></div></div>`
+}
+
+/* ------------------------------------------------------------------ wire --- */
+
+$('savecfg').onclick = () => {
+  const url = $('url').value.trim().replace(/\/$/, '')
+  const key = $('key').value.trim()
+  if (!/^https?:\/\//.test(url) || key.length < 20) { $('cfgerr').textContent = 'Need a full URL and an anon key.'; return }
+  if (/service_role/.test(key)) { $('cfgerr').textContent = 'That looks like a service role key. Use the anon key.'; return }
+  localStorage.setItem(LS, JSON.stringify({ url, key }))
+  location.reload()
+}
+
+$('signin').onclick = async () => {
+  $('loginerr').textContent = ''
+  $('signin').disabled = true
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value })
+  $('signin').disabled = false
+  if (error) { $('loginerr').textContent = error.message; return }
+  enter()
+}
+
+$('signout').onclick = async () => { await sb.auth.signOut(); showLogin() }
+
+boot()
+</script>
+</body>
+</html>
