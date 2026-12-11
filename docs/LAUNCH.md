@@ -168,3 +168,33 @@ one request without spending a generation.
 CLI. Until that is set up, the live `generate` is this single-file build of the
 same logic (Gemini only, no provider switch). If you deploy with the CLI, deploy
 `index.ts` and delete this file — do not let the two drift.
+
+## Pickup lines are content, not a model call
+
+Screenshots and manual text need a model — they have to read something new every
+time. Pickup lines do not: six categories is a finite, hand-written answer set.
+So they live in `public.pickup_lines` and are served by
+`public.draw_pickup_lines()`, which costs nothing per draw, answers instantly and
+cannot repeat a line inside one draw.
+
+The quota is unchanged: `draw_pickup_lines` still calls `reserve_generation` and
+`finalize_generation`, so one draw = one unit, the 10-a-day free limit holds, and
+the usage meter moves exactly as before.
+
+- Table is locked (RLS on, no policies, `revoke ... from anon, authenticated`).
+  Users only reach it through the SECURITY DEFINER function, which needs a
+  signed-in `auth.uid()`.
+- Fallback order inside a draw: exact language + category → any line in that
+  language → any line at all. A thin category can never come back empty.
+- To add lines (no deploy needed — the app reads them live):
+  ```sql
+  insert into public.pickup_lines (language, category, line, angle)
+  values ('nepanglish', 'flirty', 'your line here', 'two-to-four words')
+  on conflict (language, category, line) do nothing;
+  ```
+  Set `is_active = false` to retire a line without deleting it.
+- Seeded with 84 lines: 36 Nepanglish, 24 Hindi-English, 24 Maithili-English,
+  six categories each.
+
+`POST /functions/v1/generate` still accepts `feature: 'pickup'`, but the app no
+longer calls it for that — it is only a fallback for an older bundle.
