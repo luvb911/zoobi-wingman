@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: '/zoobi-wingman/',
+  // GitHub Pages serves at /zoobi-wingman/; a root domain (Vercel) sets VITE_BASE=/
+  base: process.env.VITE_BASE || '/zoobi-wingman/',
   plugins: [react(), tailwindcss()],
   build: {
     outDir: 'dist',
