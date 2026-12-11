@@ -84,6 +84,9 @@ export default function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/setup" element={<Setup />} />
+            {/* The panel is really /app/admin; keep the short link people remember. */}
+            <Route path="/admin" element={<Navigate to="/app/admin" replace />} />
+            <Route path="/admin/coupons" element={<Navigate to="/app/admin" replace />} />
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="/onboarding" element={<OnboardingGate />} />
