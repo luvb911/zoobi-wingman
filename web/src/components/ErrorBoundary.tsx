@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
           >
             Reload
           </button>
-          <a href="/zoobi-wingman/" className="rounded-full border border-line px-5 py-2.5 text-sm text-mist">
+          <a href={import.meta.env.BASE_URL} className="rounded-full border border-line px-5 py-2.5 text-sm text-mist">
             Back home
           </a>
         </div>

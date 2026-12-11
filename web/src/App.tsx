@@ -58,6 +58,9 @@ function OnboardingGate() {
   return <Onboarding />
 }
 
+// Derived from the Vite base so the same build works at /zoobi-wingman/ or at a domain root.
+const BASENAME = import.meta.env.BASE_URL.replace(/\/$/, '') || '/'
+
 function TitleManager() {
   useTitle()
   return null
@@ -68,7 +71,7 @@ export default function App() {
     <ErrorBoundary>
     <AppProvider>
       <ToastProvider>
-        <BrowserRouter basename="/zoobi-wingman">
+        <BrowserRouter basename={BASENAME}>
           <TitleManager />
           <ConfigBanner />
           <Routes>

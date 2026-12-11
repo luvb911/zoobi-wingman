@@ -1,0 +1,52 @@
+name: Deploy site to GitHub Pages
+
+# Builds the SPA and publishes it to GitHub Pages on every push to main.
+#
+# The Supabase URL and *anon* key below are public by design — they are compiled
+# into the bundle that every browser downloads. A repository variable overrides
+# them if you ever move projects. Never put a service-role key here.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      - name: Build
+        run: npm --prefix web run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://lmwhthrhsqsbrbpgmfxr.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxtd2h0aHJoc3FzYnJicGdtZnhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5ODA5NzIsImV4cCI6MjExMjU1Njk3Mn0.UZJUrs4DZJzW4WhzU_Xb4EbaCyQiAXPT1mojmz06K3o' }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
