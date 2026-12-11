@@ -96,7 +96,13 @@ with `admin_set_plan`/a manual period change — redeeming never deletes time.
 
 ## Admin panel lock
 
-`/app/admin` (and `/admin`, which redirects there) is behind a password gate:
+`/app/admin` is behind a password gate. `/admin` used to be a separate
+standalone console that asked you to paste the Supabase URL and key by hand —
+that was the "not connected" page. It is now a one-line redirect to `/app/admin`,
+so the short URL always lands on the connected, role-checked, password-locked
+panel.
+
+How the gate behaves:
 
 - The password is stored only as a bcrypt (`bf`, cost 12) hash in
   `public.admin_gate`. That table has RLS and **no policies**, so not even an
