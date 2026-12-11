@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { ApiError, callFunction, type GenerateResponse } from './api'
+import { drawPickupLines } from './pickup'
 import { isConfigured } from './supabase'
 import { useApp } from './useAuth'
 import { newRequestId } from './utils'
@@ -80,10 +81,19 @@ export function useGenerate() {
       }
 
       try {
-        const response = await callFunction<GenerateResponse>('generate', {
-          ...payload,
-          requestId: newRequestId(),
-        })
+        // Pickup lines are curated content, not a model call: no latency, no
+        // tokens, no chance of the model repeating itself.
+        const response =
+          payload.feature === 'pickup'
+            ? await drawPickupLines({
+                language: payload.language ?? 'nepanglish',
+                category: payload.category ?? 'flirty',
+                count: payload.count ?? 6,
+              })
+            : await callFunction<GenerateResponse>('generate', {
+                ...payload,
+                requestId: newRequestId(),
+              })
         setPreview(false)
         if (response.duplicate) {
           setError(response.message ?? 'That one is already generating.')

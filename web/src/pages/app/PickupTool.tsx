@@ -21,7 +21,7 @@ export function PickupTool() {
     <div className="space-y-5">
       <div>
         <h1 className="display text-2xl text-white">Pickup Lines</h1>
-        <p className="mt-1 text-sm text-mist">Fresh lines, not the same recycled six.</p>
+        <p className="mt-1 text-sm text-mist">Hand-picked lines, shuffled fresh every time.</p>
       </div>
 
       <div className="hide-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
