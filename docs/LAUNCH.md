@@ -51,11 +51,14 @@ redirect allow-list cover the Vercel domain plus localhost.
    one period, no auto-renew, no stored payment method. The Khalti/eSewa
    functions remain deployed but unused and return `not_configured` (503); the
    UI never offers them. Pricing is still `is_draft: true` in `app_settings`.
-3. **Admin account.** After signing up, make yourself an admin:
+3. **Admin account.** Sign up, open `https://zoobi-wingman.vercel.app/admin`, and
+   press **Make this account the admin** — `claim_admin()` works exactly once,
+   only while the install has no admin (`0011_claim_admin.sql`). After that the
+   button reports that an admin exists and roles change only from the panel or:
    ```sql
    update public.profiles set role = 'admin' where email = 'you@example.com';
    ```
-   Then `/admin` works. Never ship a service-role key to the browser.
+   Never ship a service-role key to the browser.
 4. **Pages migration.** `.github/workflows/pages.yml` builds and publishes on every
    push to `main`. It needs Pages' source switched to "GitHub Actions" and two
    repository variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

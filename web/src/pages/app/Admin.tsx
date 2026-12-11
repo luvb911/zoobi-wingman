@@ -76,6 +76,7 @@ export function Admin() {
   const [couponNote, setCouponNote] = useState('')
   const [freshCodes, setFreshCodes] = useState<string[]>([])
   const [couponBusy, setCouponBusy] = useState(false)
+  const [claimState, setClaimState] = useState<'idle' | 'busy' | 'taken' | 'error'>('idle')
 
   const load = useCallback(async () => {
     setError(null)
@@ -112,6 +113,22 @@ export function Admin() {
   useEffect(() => {
     if (!loading && isAdmin) void loadCoupons()
   }, [loading, isAdmin, loadCoupons])
+
+  async function claimAdmin() {
+    if (!supabase) return
+    setClaimState('busy')
+    const { data, error: rpcError } = await supabase.rpc('claim_admin')
+    if (rpcError) {
+      setError(rpcError.message)
+      setClaimState('error')
+      return
+    }
+    if (data === 'claimed') {
+      window.location.reload()
+      return
+    }
+    setClaimState('taken')
+  }
 
   async function createCoupons() {
     if (!supabase) return
@@ -175,13 +192,27 @@ export function Admin() {
   if (loading) return <Card><Spinner /> Loading…</Card>
   if (!isAdmin) {
     return (
-      <Card>
-        <p className="text-sm text-white">Admin only</p>
-        <p className="mt-1 text-xs text-mist">
-          This account is not an administrator. Set the role in Supabase with{' '}
-          <code className="rounded bg-black/40 px-1">update public.profiles set role = 'admin' where email = 'you@example.com';</code>
-        </p>
-      </Card>
+      <div className="space-y-4">
+        <Card>
+          <p className="text-sm text-white">This is the admin panel — but you're signed in as a normal user.</p>
+          <p className="mt-1 text-xs text-mist">
+            If this account is the owner, claim the panel once. It only works while the site has no admin at all.
+          </p>
+          <Button className="mt-3" disabled={claimState === 'busy'} onClick={() => void claimAdmin()}>
+            {claimState === 'busy' ? <Spinner /> : 'Make this account the admin'}
+          </Button>
+          {claimState === 'taken' ? (
+            <p className="mt-3 text-xs text-amber-200/90">
+              This site already has an admin, so claiming is closed. Ask that admin to promote you, or run this in the
+              Supabase SQL editor:
+              <code className="mt-1 block rounded bg-black/40 px-2 py-1 font-mono">
+                update public.profiles set role = 'admin' where email = 'you@example.com';
+              </code>
+            </p>
+          ) : null}
+          {claimState === 'error' ? <p className="mt-3 text-xs text-red-200">{error}</p> : null}
+        </Card>
+      </div>
     )
   }
 
