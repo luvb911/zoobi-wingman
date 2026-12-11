@@ -12,12 +12,12 @@ const STEPS: { title: string; body: string; code?: string }[] = [
   {
     title: '2. Auth URLs',
     body: 'Auth → URL Configuration. Site URL and redirect URLs must match where the app is served.',
-    code: 'Site URL: https://luvb911.github.io/zoobi-wingman/\nRedirects: https://luvb911.github.io/zoobi-wingman/**',
+    code: 'Site URL: https://zoobi-wingman.vercel.app/\nRedirects: https://zoobi-wingman.vercel.app/**',
   },
   {
     title: '3. Edge function secrets',
     body: 'The AI key, the app URL and the payment merchant keys live only on the server.',
-    code: 'supabase secrets set AI_API_KEY=... APP_URL=https://luvb911.github.io/zoobi-wingman\nsupabase functions deploy generate payments-khalti payments-khalti-webhook payments-esewa payments-esewa-webhook admin account-delete health',
+    code: 'supabase secrets set AI_API_KEY=... APP_URL=https://zoobi-wingman.vercel.app\nsupabase functions deploy generate payments-khalti payments-khalti-webhook payments-esewa payments-esewa-webhook admin account-delete health',
   },
   {
     title: '4. Frontend build env',
