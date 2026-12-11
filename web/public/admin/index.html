@@ -7,14 +7,17 @@
 <title>ZOOBI Admin</title>
 <link rel="icon" href="../brand/icon-64.png" />
 <!--
-  The real panel lives in the app at /app/admin: it is already connected to
-  Supabase, gated by the admin role, and behind the password lock. This file
-  only exists so the short URL /admin keeps working — the old standalone
-  console that asked you to paste keys by hand is gone.
+  The panel has its own address: https://zoobi-admin.vercel.app
+  This file exists only so people who type /admin on the public site get sent
+  there instead of seeing a dead page. On localhost it opens the panel in place
+  so development still works offline.
 -->
-<meta http-equiv="refresh" content="0; url=../app/admin" />
 <script>
-  location.replace('../app/admin' + location.search + location.hash)
+  (function () {
+    var host = location.hostname
+    var local = host === 'localhost' || host === '127.0.0.1' || host === ''
+    location.replace(local ? '../app/admin' + location.search + location.hash : 'https://zoobi-admin.vercel.app/')
+  })()
 </script>
 <style>
   :root { color-scheme: dark }
@@ -32,7 +35,7 @@
   <div class="box">
     <p class="mark">ZOOBI</p>
     <p>Opening the admin panel…</p>
-    <p><a href="../app/admin">Continue to /app/admin</a></p>
+    <p><a href="https://zoobi-admin.vercel.app/">Continue to zoobi-admin.vercel.app</a></p>
   </div>
 </body>
 </html>

@@ -3,6 +3,8 @@ import { AppProvider, useApp } from './lib/useAuth'
 import { isConfigured } from './lib/supabase'
 import { ToastProvider } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { AdminSurface } from './components/AdminSurface'
+import { ADMIN_HOST, IS_ADMIN_HOST, IS_LOCAL_HOST, adminPanelUrl } from './lib/hosts'
 import { useTitle } from './lib/useTitle'
 import { ConfigBanner } from './components/ConfigBanner'
 import { AppShell } from './components/AppShell'
@@ -34,6 +36,35 @@ function Splash() {
   return (
     <div className="flex min-h-dvh items-center justify-center gap-2 bg-ink text-sm text-mist">
       <Spinner /> Loading ZOOBI…
+    </div>
+  )
+}
+
+/**
+ * The panel has its own host. On the public site we send people there, unless
+ * we are on localhost (where the panel renders in place for development).
+ */
+function PanelRedirect() {
+  if (IS_LOCAL_HOST) return <Admin />
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-ink px-4">
+      <div className="max-w-md text-center">
+        <p className="text-sm text-white">The admin panel is on its own address.</p>
+        <p className="mt-1 text-xs text-mist">
+          Public site: zoobi-wingman.vercel.app · Admin: {ADMIN_HOST}
+        </p>
+        <a
+          href={adminPanelUrl()}
+          onClick={(event) => {
+            event.preventDefault()
+            window.location.replace(adminPanelUrl())
+          }}
+          className="mt-4 inline-flex h-11 items-center rounded-full bg-punch px-5 text-sm font-medium text-white"
+        >
+          Open {ADMIN_HOST}
+        </a>
+      </div>
     </div>
   )
 }
@@ -78,7 +109,19 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter basename={BASENAME}>
           <TitleManager />
-          <ConfigBanner />
+          {IS_ADMIN_HOST ? null : <ConfigBanner />}
+          {IS_ADMIN_HOST ? (
+            <Routes>
+              <Route
+                path="*"
+                element={
+                  <Protected allowOnboarding>
+                    <AdminSurface />
+                  </Protected>
+                }
+              />
+            </Routes>
+          ) : (
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/features" element={<Features />} />
@@ -89,9 +132,9 @@ export default function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/setup" element={<Setup />} />
-            {/* The panel is really /app/admin; keep the short link people remember. */}
-            <Route path="/admin" element={<Navigate to="/app/admin" replace />} />
-            <Route path="/admin/coupons" element={<Navigate to="/app/admin" replace />} />
+            {/* The panel lives on its own host; the public site only points at it. */}
+            <Route path="/admin" element={<PanelRedirect />} />
+            <Route path="/admin/*" element={<PanelRedirect />} />
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="/onboarding" element={<OnboardingGate />} />
@@ -112,11 +155,12 @@ export default function App() {
               <Route path="upgrade/return" element={<UpgradeReturn />} />
               <Route path="profile" element={<Profile />} />
               <Route path="settings" element={<Settings />} />
-              <Route path="admin" element={<Admin />} />
+              <Route path="admin" element={<PanelRedirect />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          )}
         </BrowserRouter>
       </ToastProvider>
     </AppProvider>

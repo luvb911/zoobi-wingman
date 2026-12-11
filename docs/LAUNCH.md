@@ -96,11 +96,21 @@ with `admin_set_plan`/a manual period change — redeeming never deletes time.
 
 ## Admin panel lock
 
-`/app/admin` is behind a password gate. `/admin` used to be a separate
-standalone console that asked you to paste the Supabase URL and key by hand —
-that was the "not connected" page. It is now a one-line redirect to `/app/admin`,
-so the short URL always lands on the connected, role-checked, password-locked
-panel.
+The panel has its **own address**, separate from the public product:
+
+| URL | Serves |
+|---|---|
+| `https://zoobi-wingman.vercel.app` | The public site: landing, pricing, signup, the app |
+| `https://zoobi-admin.vercel.app` | Only the admin panel — no public routes exist on this host |
+
+Both are the same deployment; `web/src/lib/hosts.ts` decides by hostname. On the
+public host, `/admin` and `/app/admin` send you to the admin host (localhost is
+exempt so development works). The admin host adds `X-Robots-Tag: noindex`,
+`X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`, and the page inserts
+a `noindex, nofollow` meta tag.
+
+Work the panel at `https://zoobi-admin.vercel.app`. It is behind a password gate
+(the old standalone console that asked you to paste keys by hand is gone).
 
 How the gate behaves:
 
