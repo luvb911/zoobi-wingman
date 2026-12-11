@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppProvider, useApp } from './lib/useAuth'
 import { isConfigured } from './lib/supabase'
 import { ToastProvider } from './components/Toast'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { useTitle } from './lib/useTitle'
 import { ConfigBanner } from './components/ConfigBanner'
 import { AppShell } from './components/AppShell'
 import { Spinner } from './components/ui/Spinner'
@@ -26,6 +28,7 @@ import { Profile } from './pages/app/Profile'
 import { Settings } from './pages/app/Settings'
 import { Admin } from './pages/app/Admin'
 import { NotFound } from './pages/NotFound'
+import { Setup } from './pages/Setup'
 
 function Splash() {
   return (
@@ -55,11 +58,18 @@ function OnboardingGate() {
   return <Onboarding />
 }
 
+function TitleManager() {
+  useTitle()
+  return null
+}
+
 export default function App() {
   return (
+    <ErrorBoundary>
     <AppProvider>
       <ToastProvider>
         <BrowserRouter basename="/zoobi-wingman">
+          <TitleManager />
           <ConfigBanner />
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -70,6 +80,7 @@ export default function App() {
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/setup" element={<Setup />} />
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/signup" element={<AuthPage mode="signup" />} />
             <Route path="/onboarding" element={<OnboardingGate />} />
@@ -98,5 +109,6 @@ export default function App() {
         </BrowserRouter>
       </ToastProvider>
     </AppProvider>
+    </ErrorBoundary>
   )
 }

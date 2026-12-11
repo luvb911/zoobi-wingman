@@ -1,5 +1,7 @@
 # ZOOBI configuration checklist
 
+Fastest path: fill `.env.go-live` (copy the example) and run `./scripts/go-live.sh`. It applies migrations, sets secrets, deploys functions, builds and publishes. The manual steps below are what the script does, for when something needs doing by hand.
+
 Everything below is a credential or dashboard step that cannot be invented. Until a step is done, the app shows an honest "not configured" state instead of pretending.
 
 ## 1. Supabase project (database, auth, functions)

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /onboarding
+Sitemap: https://luvb911.github.io/zoobi-wingman/sitemap.xml
