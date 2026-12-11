@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils'
 export function Logo({ className, alt = 'ZOOBI' }: { className?: string; alt?: string }) {
   return (
     <img
-      src="/zoobi-wingman/brand/zoobi-logo.png"
+      src={`${import.meta.env.BASE_URL}brand/zoobi-logo.png`}
       alt={alt}
       width={1024}
       height={1024}

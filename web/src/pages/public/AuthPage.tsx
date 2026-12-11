@@ -25,7 +25,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     setError(null)
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/zoobi-wingman/app` },
+      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}app` },
     })
     if (oauthError) {
       setBusy(null)
@@ -46,7 +46,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/zoobi-wingman/app` },
+          options: { emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}app` },
         })
         if (signUpError) throw signUpError
         if (!data.session) {
