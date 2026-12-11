@@ -40,11 +40,25 @@ redirect allow-list cover the Vercel domain plus localhost.
 
 ## Still missing
 
-1. **AI key.** `AI_API_KEY` is not set, so `health` reports
-   `ai_configured: false` and `generate` returns the honest
-   "AI is not configured yet" error. Set it with:
-   `supabase secrets set AI_API_KEY=...` (or the dashboard → Edge Functions → Secrets),
-   then `generate` works with no redeploy of the frontend.
+1. **AI is configured and verified.** `AI_API_KEY` is set as an edge-function
+   secret and `health` reports `ai_configured: true`. Model:
+   **`gemini-3.5-flash-lite`** for both text and vision, set in
+   `app_settings.ai` (`text_model`, `vision_model`, `max_output_tokens: 1200`)
+   with the same values mirrored in `AI_TEXT_MODEL` / `AI_VISION_MODEL`.
+
+   Important lesson from the first key: Google has retired the 2.5 family for
+   new keys (`gemini-2.5-flash` and `gemini-2.5-flash-lite` return *"no longer
+   available to new users"*). Probed live against this project:
+
+   | Model | Text | Image | Notes |
+   |---|---|---|---|
+   | `gemini-3.5-flash-lite` | ✅ clean JSON | ✅ | chosen: fast, no thinking tokens |
+   | `gemini-3.8-flash` | ✅ | ⚠️ 503 under load | newer, better prose, but thinking eats `maxOutputTokens` |
+   | `gemini-3.5-flash` | ✅ | — | thinking model, truncates at low token budgets |
+   | `gemini-3-flash`, `gemini-3-pro`, `gemini-2.x` | ❌ 404 | ❌ | retired / not available to this key |
+
+   To switch models, update `app_settings.ai` (no redeploy needed) and move
+   `max_output_tokens` to 2048+ when using a thinking model.
 2. **Payments are coupon-based, on purpose.** Premium is sold by hand over
    WhatsApp at **+977 981-544-8231**: the buyer pays, an admin generates a
    one-use coupon in `/admin`, and the buyer redeems it in the app. One coupon =
