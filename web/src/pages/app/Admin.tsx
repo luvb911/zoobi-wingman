@@ -45,6 +45,9 @@ interface EventRow {
 
 const SETTING_KEYS = ['limits', 'pricing', 'languages', 'ai', 'features'] as const
 
+// Per-tab unlock only: closing the tab re-locks the panel.
+const GATE_KEY = 'zoobi_admin_unlocked'
+
 interface CouponRow {
   code: string
   days: number
@@ -77,6 +80,12 @@ export function Admin() {
   const [freshCodes, setFreshCodes] = useState<string[]>([])
   const [couponBusy, setCouponBusy] = useState(false)
   const [claimState, setClaimState] = useState<'idle' | 'busy' | 'taken' | 'error'>('idle')
+  // Password gate. The password itself never exists in this bundle: only a
+  // bcrypt hash in the database, checked by admin_gate_login().
+  const [gate, setGate] = useState<'checking' | 'locked' | 'open' | 'off'>('checking')
+  const [password, setPassword] = useState('')
+  const [gateBusy, setGateBusy] = useState(false)
+  const [gateMessage, setGateMessage] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setError(null)
@@ -100,8 +109,8 @@ export function Admin() {
   }, [])
 
   useEffect(() => {
-    if (!loading && isAdmin) void load()
-  }, [loading, isAdmin, load])
+    if (!loading && isAdmin && (gate === 'open' || gate === 'off')) void load()
+  }, [loading, isAdmin, gate, load])
 
   const loadCoupons = useCallback(async () => {
     if (!supabase) return
@@ -111,8 +120,63 @@ export function Admin() {
   }, [])
 
   useEffect(() => {
-    if (!loading && isAdmin) void loadCoupons()
-  }, [loading, isAdmin, loadCoupons])
+    if (!loading && isAdmin && (gate === 'open' || gate === 'off')) void loadCoupons()
+  }, [loading, isAdmin, gate, loadCoupons])
+
+  useEffect(() => {
+    if (loading || !isAdmin || !supabase) return
+    if (sessionStorage.getItem(GATE_KEY) === '1') {
+      setGate('open')
+      return
+    }
+    void (async () => {
+      try {
+        const { data } = await supabase.rpc('admin_gate_state')
+        const enabled = Boolean((data as { enabled?: boolean } | null)?.enabled)
+        setGate(enabled ? 'locked' : 'off')
+      } catch {
+        setGate('off')
+      }
+    })()
+  }, [loading, isAdmin])
+
+  async function unlockGate() {
+    if (!supabase) return
+    setGateBusy(true)
+    setGateMessage(null)
+    try {
+      const { data, error: rpcError } = await supabase.rpc('admin_gate_login', { p_password: password })
+      if (rpcError) throw rpcError
+      const payload = (data ?? {}) as { result?: string; attempts_left?: number; retry_after_seconds?: number }
+      if (payload.result === 'ok' || payload.result === 'disabled') {
+        sessionStorage.setItem(GATE_KEY, '1')
+        setPassword('')
+        setGate('open')
+        return
+      }
+      if (payload.result === 'locked') {
+        const minutes = Math.max(1, Math.ceil((payload.retry_after_seconds ?? 900) / 60))
+        setGateMessage(`Too many wrong tries. Locked for about ${minutes} minute${minutes === 1 ? '' : 's'}.`)
+        return
+      }
+      setGateMessage(
+        payload.attempts_left === undefined
+          ? 'Wrong password.'
+          : `Wrong password. ${payload.attempts_left} attempt${payload.attempts_left === 1 ? '' : 's'} left before a 15 minute lock.`,
+      )
+    } catch (err) {
+      setGateMessage((err as Error).message)
+    } finally {
+      setGateBusy(false)
+    }
+  }
+
+  function lockGate() {
+    sessionStorage.removeItem(GATE_KEY)
+    setGate('locked')
+    setPassword('')
+    setGateMessage(null)
+  }
 
   async function claimAdmin() {
     if (!supabase) return
@@ -216,13 +280,61 @@ export function Admin() {
     )
   }
 
+  if (gate === 'checking') {
+    return (
+      <Card>
+        <Spinner /> Checking the admin lock…
+      </Card>
+    )
+  }
+
+  if (gate === 'locked') {
+    return (
+      <div className="space-y-4">
+        <Card className="border-punch/30">
+          <p className="text-sm text-white">Admin panel is locked 🔒</p>
+          <p className="mt-1 text-xs text-mist">
+            Enter the admin password to open it. Five wrong tries lock this for 15 minutes.
+          </p>
+          <div className="mt-3">
+            <Label>Password</Label>
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void unlockGate()
+              }}
+              placeholder="Admin password"
+              autoComplete="current-password"
+              autoFocus
+            />
+          </div>
+          {gateMessage ? <p className="mt-2 text-xs text-red-200">{gateMessage}</p> : null}
+          <Button className="mt-3" disabled={gateBusy || password.length === 0} onClick={() => void unlockGate()}>
+            {gateBusy ? <Spinner /> : 'Unlock'}
+          </Button>
+          <p className="mt-3 text-[11px] text-mist/70">
+            The password is checked on the server against a bcrypt hash. It is not part of the site's code, and the
+            panel still needs your admin account.
+          </p>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="display text-2xl text-white">Admin</h1>
-        <Button size="sm" variant="outline" onClick={() => void load()} disabled={busy !== null}>
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => void load()} disabled={busy !== null}>
+            Refresh
+          </Button>
+          <Button size="sm" variant="ghost" onClick={lockGate}>
+            Lock
+          </Button>
+        </div>
       </div>
 
       {error ? <Card className="border-red-500/30 bg-red-950/20"><p className="text-sm text-red-200">{error}</p></Card> : null}

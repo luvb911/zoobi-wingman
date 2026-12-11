@@ -93,3 +93,21 @@ code cannot be reused, and `revoked` is a one-way switch.
 
 Refund path: revoke the unused code. If the code was already redeemed, correct it
 with `admin_set_plan`/a manual period change — redeeming never deletes time.
+
+## Admin panel lock
+
+`/app/admin` (and `/admin`, which redirects there) is behind a password gate:
+
+- The password is stored only as a bcrypt (`bf`, cost 12) hash in
+  `public.admin_gate`. That table has RLS and **no policies**, so not even an
+  admin can read the hash — only the SECURITY DEFINER functions touch it.
+- `admin_gate_login(password)` verifies server-side. Five wrong tries lock it for
+  15 minutes and log a `warn` event. Unlock is per browser tab
+  (`sessionStorage`); the panel has a **Lock** button.
+- Rotate it any time:
+  ```sql
+  select public.admin_set_gate_password('new-password-here');  -- as an admin
+  ```
+- The gate is a second door, not the lock. Authority is the admin role + RLS:
+  every `admin_*` function re-checks `is_admin()`, so a non-admin who skips the
+  gate still cannot read or change anything.

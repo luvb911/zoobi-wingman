@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppProvider, useApp } from './lib/useAuth'
 import { isConfigured } from './lib/supabase'
 import { ToastProvider } from './components/Toast'
@@ -40,12 +40,17 @@ function Splash() {
 
 function Protected({ children, allowOnboarding = false }: { children: React.ReactNode; allowOnboarding?: boolean }) {
   const { session, profile, loading } = useApp()
+  const location = useLocation()
 
   // Without a backend the app renders in clearly-labelled preview mode.
   if (!isConfigured) return <>{children}</>
   if (loading) return <Splash />
-  if (!session) return <Navigate to="/login" replace />
-  if (!allowOnboarding && profile && !profile.onboarding_completed) return <Navigate to="/onboarding" replace />
+  // Remember where they were headed, so /admin lands on /admin after signing in.
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // The admin panel must never be blocked by onboarding.
+  if (!allowOnboarding && profile && !profile.onboarding_completed && !location.pathname.startsWith('/app/admin')) {
+    return <Navigate to="/onboarding" replace />
+  }
   return <>{children}</>
 }
 
